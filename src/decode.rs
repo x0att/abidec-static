@@ -110,3 +110,66 @@ fn hex(bytes: &[u8]) -> String {
     }
     output
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn word_with_last(value: u8) -> [u8; 32] {
+        let mut word = [0u8; 32];
+        word[31] = value;
+        word
+    }
+
+    #[test]
+    fn decodes_uint_and_address() {
+        let mut address = [0u8; 32];
+        for byte in &mut address[12..] {
+            *byte = 0x11;
+        }
+        let values = decode(&[AbiType::Uint256, AbiType::Address], &[word_with_last(42), address]).unwrap();
+        assert_eq!(
+            values,
+            vec![
+                "42".to_string(),
+                "0x1111111111111111111111111111111111111111".to_string()
+            ]
+        );
+    }
+
+    #[test]
+    fn rejects_bool_above_one() {
+        let mut word = [0u8; 32];
+        word[31] = 2;
+        assert_eq!(
+            decode(&[AbiType::Bool], &[word]),
+            Err(DecodeError::InvalidBool(0))
+        );
+    }
+
+    #[test]
+    fn rejects_dirty_address() {
+        let mut word = [0u8; 32];
+        word[0] = 1;
+        assert_eq!(
+            decode(&[AbiType::Address], &[word]),
+            Err(DecodeError::DirtyAddress(0))
+        );
+    }
+
+    #[test]
+    fn formats_bytes32() {
+        let word = [0xabu8; 32];
+        let values = decode(&[AbiType::Bytes32], &[word]).unwrap();
+        assert!(values[0].starts_with("0xabab"));
+        assert_eq!(values[0].len(), 66);
+    }
+
+    #[test]
+    fn rejects_word_count_mismatch() {
+        assert_eq!(
+            decode(&[AbiType::Uint256], &[]),
+            Err(DecodeError::LengthMismatch { expected: 1, actual: 0 })
+        );
+    }
+}
