@@ -138,6 +138,12 @@ mod tests {
     }
 
     #[test]
+    fn accepts_zero_address() {
+        let values = decode(&[AbiType::Address], &[[0u8; 32]]).unwrap();
+        assert_eq!(values[0], "0x0000000000000000000000000000000000000000");
+    }
+
+    #[test]
     fn rejects_bool_above_one() {
         let mut word = [0u8; 32];
         word[31] = 2;
